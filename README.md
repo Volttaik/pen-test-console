@@ -1,6 +1,6 @@
 # Pen-Test Console
 
-A small web console for testing login security on your own portal. It generates candidate credentials from a password pattern, sends each one to a login endpoint, and saves every accepted login to `users.json`.
+A small web console for testing login security on your own local portal. It generates candidate credentials from a credential format, sends each one to a login endpoint, and saves every accepted login to `users.json`.
 
 Use it only on portals you own or have permission to test.
 
@@ -26,7 +26,7 @@ npm start
 
 Open http://localhost:3000. Enter the access password.
 
-- Target URL defaults to `http://localhost:3000`. Login attempts go to `<target>/portal/login`.
+- Target URL defaults to `http://localhost:3000`. Local targets (`localhost`, `127.0.0.1`, `::1`) are always allowed. To use another host, list it in `ALLOWED_TARGET_HOSTS` on the server (comma-separated host names, no paths). Login attempts go to `<target>/login?login=<login>&password=<password>`.
 - **Start Engine / Stop Engine** runs and stops the pen test.
 - Download buttons export `users.json`, `pentest-summary.json` and `creds.json`.
 - The page also has a **Log out** button.
@@ -44,6 +44,7 @@ To use your own password, set the `ACCESS_PASSWORD` environment variable. It rep
 3. Railway runs `npm start` and passes its own `PORT`. No extra config is needed.
 4. Optional variables (Railway → Settings → Variables):
    - `ACCESS_PASSWORD` - your own access password (overrides the built-in one).
+   - `ALLOWED_TARGET_HOSTS` - extra hosts the engine may test, comma-separated (example: `portal.example.com`). Use only hosts you own or have written permission to test.
    - `CREDS_JSON` - the JSON text for `creds.json`. Used when the file is missing.
    - `USERS_JSON` - the JSON text for `users.json`. Used when the file is missing.
 5. Without `CREDS_JSON` / `USERS_JSON`, the app starts with the example files.
@@ -58,7 +59,7 @@ This repo includes `fly.toml` and a `Dockerfile`.
 2. From the repo folder run `fly deploy` (use `fly launch` the first time if the app does not exist yet).
 3. Make sure `app = "pen-test-console"` in `fly.toml` is your Fly app name. Add `primary_region` if you need a region.
 4. On Fly the app listens on `0.0.0.0:8080`, which matches `internal_port = 8080` in `fly.toml`.
-5. Optional secrets: `fly secrets set ACCESS_PASSWORD=your-password`.
+5. Optional secrets: `fly secrets set ACCESS_PASSWORD=your-password` and `fly secrets set ALLOWED_TARGET_HOSTS=portal.example.com`.
 
 The Fly machine disk is temporary. Found logins reset on each deploy.
 
@@ -67,8 +68,13 @@ The Fly machine disk is temporary. Found logins reset on each deploy.
 `creds.json`:
 
 ```json
-{ "login": "D0000000", "password": "123456" }
+{ "login": "D1023983", "password": "345752" }
 ```
+
+The engine reads the format from these two values:
+
+- Login: the part before the last 4 characters is the fixed prefix (for `D1023983` it is `D102`). The engine adds 4 random digits, e.g. `D1027341`.
+- Password: the engine makes random guesses with the same length and type. Digits only gives 6 random digits, e.g. `845201`.
 
 `users.json` is an array of user objects:
 
