@@ -1,0 +1,8 @@
+.git
+node_modules
+creds.json
+users.json
+.env
+*.log
+*.pid
+*.png
