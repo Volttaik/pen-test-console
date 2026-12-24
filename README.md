@@ -1,2 +1,78 @@
-# pen-test-console
-Local pen-test console for testing login security on your own portal (Node.js, Railway-ready)
+# Pen-Test Console
+
+A small web console for testing login security on your own portal. It generates candidate credentials from a password pattern, sends each one to a login endpoint, and saves every accepted login to `users.json`.
+
+Use it only on portals you own or have permission to test.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `server.js` | Web server: access gate, console page, local test portal, engine control, downloads |
+| `engine.js` | The brute-force engine (started as a child process by the console) |
+| `public/index.html` | Console page (cyber design) |
+| `public/login.html` | Access password page |
+| `creds.example.json` | Example credential pattern file |
+| `users.example.json` | Example user database |
+| `creds.json`, `users.json` | Real data. Not in git. Created at start if missing. |
+
+## Run locally
+
+Needs Node.js 20 or newer. No npm dependencies.
+
+```
+npm start
+```
+
+Open http://localhost:3000. Enter the access password.
+
+- Target URL defaults to `http://localhost:3000`. Login attempts go to `<target>/portal/login`.
+- **Start Engine / Stop Engine** runs and stops the pen test.
+- Download buttons export `users.json`, `pentest-summary.json` and `creds.json`.
+- The page also has a **Log out** button.
+
+## Access password
+
+The console and all `/api/*` endpoints need an access password. The built-in default is stored as a SHA-256 hash in `server.js`.
+
+To use your own password, set the `ACCESS_PASSWORD` environment variable. It replaces the built-in default.
+
+## Deploy on Railway
+
+1. Push this repo to GitHub.
+2. In Railway: **New Project → Deploy from GitHub repo** and pick this repo.
+3. Railway runs `npm start` and passes its own `PORT`. No extra config is needed.
+4. Optional variables (Railway → Settings → Variables):
+   - `ACCESS_PASSWORD` - your own access password (overrides the built-in one).
+   - `CREDS_JSON` - the JSON text for `creds.json`. Used when the file is missing.
+   - `USERS_JSON` - the JSON text for `users.json`. Used when the file is missing.
+5. Without `CREDS_JSON` / `USERS_JSON`, the app starts with the example files.
+
+Railway's disk is temporary. Found logins and downloaded data reset on redeploy. Attach a Railway volume or use `USERS_JSON` if you need to keep data.
+
+## Data format
+
+`creds.json`:
+
+```json
+{ "login": "D0000000", "password": "123456" }
+```
+
+`users.json` is an array of user objects:
+
+```json
+{ "login": "D0000001", "password": "482913", "fullName": "ADEYEMI, Chinedu Example", "email": "chinedu.example@example.com", "phone": "+234-08000000001", "test": true }
+```
+
+When the engine finds a working login, it sets `cracked: true` and `crackedAt` on that user.
+
+## Endpoints
+
+- `POST /api/auth/login` - body `{ "password": "..." }`. Sets the session cookie.
+- `POST /api/auth/logout` - clears the session.
+- `GET /api/pentest/status` - live engine state (stats, logs, recent hits).
+- `POST /api/pentest/start` - body `{ "targetUrl": "http://host:port" }`. Starts the engine.
+- `POST /api/pentest/stop` - stops the engine.
+- `GET /api/download/users.json` - downloads `users.json`.
+- `GET /api/download/summary.json` - downloads `pentest-summary.json`.
+- `GET /api/download/creds.json` - downloads `creds.json`.

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pen-Test Console · Login</title>
+  <style>
+    :root {
+      --bg: #040a12;
+      --panel: rgba(7, 20, 35, 0.9);
+      --line: rgba(56, 189, 248, 0.22);
+      --cyan: #38bdf8;
+      --green: #4ade80;
+      --red: #f87171;
+      --text: #cfe9ff;
+      --dim: #6b8ba6;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      color: var(--text);
+      background:
+        radial-gradient(900px 480px at 85% -10%, rgba(56, 189, 248, 0.16), transparent 60%),
+        radial-gradient(700px 460px at 0% 110%, rgba(74, 222, 128, 0.1), transparent 60%),
+        var(--bg);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+      background-size: 42px 42px;
+      -webkit-mask-image: radial-gradient(circle at 50% 40%, black, transparent 85%);
+      mask-image: radial-gradient(circle at 50% 40%, black, transparent 85%);
+    }
+    .card {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      padding: 28px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.05), 0 18px 50px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(4px);
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 0.12em;
+      color: #e6f6ff;
+      text-shadow: 0 0 16px rgba(56, 189, 248, 0.5);
+    }
+    h1 span { color: var(--cyan); }
+    .sub {
+      margin: 8px 0 22px;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--dim);
+    }
+    label {
+      display: block;
+      margin-bottom: 9px;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+    input {
+      width: 100%;
+      padding: 13px 14px;
+      font: inherit;
+      font-size: 14px;
+      color: #e6f6ff;
+      background: rgba(3, 12, 24, 0.9);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+    button {
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px 18px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #052e16;
+      background: linear-gradient(180deg, #86efac, #22c55e);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(74, 222, 128, 0.35);
+      transition: box-shadow 0.15s, transform 0.08s;
+    }
+    button:hover:not(:disabled) { box-shadow: 0 0 30px rgba(74, 222, 128, 0.55); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.55; cursor: default; }
+    .err {
+      min-height: 20px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--red);
+    }
+    .foot {
+      margin: 18px 0 0;
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: var(--dim);
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>PEN-TEST<span>//</span>CONSOLE</h1>
+    <p class="sub">Access control</p>
+    <form id="loginForm">
+      <label for="password">Access password</label>
+      <input id="password" type="password" autocomplete="current-password" autofocus required />
+      <button id="unlockBtn" type="submit">▶ Unlock Console</button>
+      <div id="err" class="err" role="alert"></div>
+    </form>
+    <p class="foot">Authorized team access only.</p>
+  </main>
+
+  <script>
+    const form = document.getElementById('loginForm');
+    const input = document.getElementById('password');
+    const btn = document.getElementById('unlockBtn');
+    const err = document.getElementById('err');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      err.textContent = '';
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: input.value }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          window.location.href = '/';
+          return;
+        }
+        err.textContent = data.message || 'Wrong password.';
+        input.select();
+      } catch {
+        err.textContent = 'Cannot reach the server.';
+      }
+      btn.disabled = false;
+    });
+  </script>
+</body>
+</html>

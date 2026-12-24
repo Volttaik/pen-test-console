@@ -1,0 +1,14 @@
+{
+  "name": "unidel-portal-login",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Simple platform that logs in to the UNIDEL student portal using creds.json",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "pentest": "node engine.js"
+  }
+}

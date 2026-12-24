@@ -1,0 +1,33 @@
+[
+  {
+    "login": "D0000000",
+    "password": "123456",
+    "fullName": "DOE, Jane Example",
+    "email": "jane.doe@example.com",
+    "phone": "+234-08000000000"
+  },
+  {
+    "login": "D0000001",
+    "password": "482913",
+    "fullName": "ADEYEMI, Chinedu Example",
+    "email": "chinedu.example@example.com",
+    "phone": "+234-08000000001",
+    "test": true
+  },
+  {
+    "login": "D0000002",
+    "password": "917305",
+    "fullName": "OKAFOR, Grace Example",
+    "email": "grace.example@example.com",
+    "phone": "+234-08000000002",
+    "test": true
+  },
+  {
+    "login": "D0000003",
+    "password": "263748",
+    "fullName": "BALOGUN, Peter Example",
+    "email": "peter.example@example.com",
+    "phone": "+234-08000000003",
+    "test": true
+  }
+]

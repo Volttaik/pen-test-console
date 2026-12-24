@@ -1,0 +1,12 @@
+# Personal credentials - keep these out of git
+creds.json
+users.json
+
+# Environment and local runtime files
+.env
+node_modules/
+*.log
+*.pid
+
+# Local screenshots
+pentest-ui*.png
