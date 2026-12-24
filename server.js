@@ -87,7 +87,6 @@ function saveProfile(login, updates) {
 // ---------- Access password gate ----------
 
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
-const sessions = new Map();
 
 function sha256(text) {
   return crypto.createHash('sha256').update(String(text), 'utf8').digest('hex');
@@ -97,6 +96,9 @@ function sha256(text) {
 const ACCESS_PASSWORD_HASH = process.env.ACCESS_PASSWORD
   ? sha256(process.env.ACCESS_PASSWORD)
   : 'dff7413f26239d3c8995e6365bff3e2b1eec60c9b28a72d9cc67e925940aed7e';
+
+// Session cookies are signed, so they survive a restart and work on every machine.
+const SESSION_SECRET = process.env.SESSION_SECRET || ACCESS_PASSWORD_HASH;
 
 function ensureDataFiles() {
   const credsFile = path.join(__dirname, 'creds.json');
@@ -111,15 +113,24 @@ function ensureDataFiles() {
   }
 }
 
+function signSession(expires) {
+  const payload = String(expires);
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('hex');
+  return `${payload}.${sig}`;
+}
+
 function getSession(req) {
   const token = parseCookies(req).console_session || '';
-  if (!token) return null;
-  const expires = sessions.get(token);
-  if (!expires) return null;
-  if (expires < Date.now()) {
-    sessions.delete(token);
-    return null;
-  }
+  const dot = token.lastIndexOf('.');
+  if (dot <= 0) return null;
+  const payload = token.slice(0, dot);
+  const sig = token.slice(dot + 1);
+  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('hex');
+  const a = Buffer.from(sig, 'hex');
+  const b = Buffer.from(expected, 'hex');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  const expires = Number(payload);
+  if (!Number.isFinite(expires) || expires < Date.now()) return null;
   return token;
 }
 
@@ -614,8 +625,7 @@ const server = http.createServer(async (req, res) => {
         sendJson(res, 401, { ok: false, message: 'Wrong password.' });
         return;
       }
-      const token = crypto.randomBytes(24).toString('hex');
-      sessions.set(token, Date.now() + SESSION_TTL_MS);
+      const token = signSession(Date.now() + SESSION_TTL_MS);
       res.setHeader(
         'Set-Cookie',
         `console_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`
@@ -625,8 +635,6 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (url.pathname === '/api/auth/logout' && req.method === 'POST') {
-      const token = getSession(req);
-      if (token) sessions.delete(token);
       res.setHeader('Set-Cookie', 'console_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax');
       sendJson(res, 200, { ok: true });
       return;
