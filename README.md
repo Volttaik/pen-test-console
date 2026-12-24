@@ -50,6 +50,18 @@ To use your own password, set the `ACCESS_PASSWORD` environment variable. It rep
 
 Railway's disk is temporary. Found logins and downloaded data reset on redeploy. Attach a Railway volume or use `USERS_JSON` if you need to keep data.
 
+## Deploy on Fly.io
+
+This repo includes `fly.toml` and a `Dockerfile`.
+
+1. Install `flyctl` and log in: `fly auth login`.
+2. From the repo folder run `fly deploy` (use `fly launch` the first time if the app does not exist yet).
+3. Make sure `app = "pen-test-console"` in `fly.toml` is your Fly app name. Add `primary_region` if you need a region.
+4. On Fly the app listens on `0.0.0.0:8080`, which matches `internal_port = 8080` in `fly.toml`.
+5. Optional secrets: `fly secrets set ACCESS_PASSWORD=your-password`.
+
+The Fly machine disk is temporary. Found logins reset on each deploy.
+
 ## Data format
 
 `creds.json`:
