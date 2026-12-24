@@ -351,6 +351,16 @@ function pushLog(line) {
   if (overflow > 0) pentest.logs.splice(0, overflow);
 }
 
+function isAllowedTargetHost(hostname) {
+  const host = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
+  const local = ['localhost', '127.0.0.1', '::1', '0.0.0.0'];
+  const extra = String(process.env.ALLOWED_TARGET_HOSTS || '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase().replace(/^\[|\]$/g, ''))
+    .filter(Boolean);
+  return host === '::1' || local.includes(host) || extra.includes(host);
+}
+
 function normalizeTarget(input) {
   const text = String(input || '').trim();
   if (!text) return { error: 'Enter a target URL.' };
@@ -366,7 +376,15 @@ function normalizeTarget(input) {
   if (url.username || url.password) {
     return { error: 'Do not put a username or password in the URL.' };
   }
-  return { url: (url.origin + url.pathname).replace(/\/+$/, '') };
+  const host = url.hostname.toLowerCase();
+  if (!isAllowedTargetHost(host)) {
+    return {
+      error:
+        'This target is not allowed. Use a local address, or add the host to ALLOWED_TARGET_HOSTS on the server.',
+    };
+  }
+  const clean = (url.origin + url.pathname).replace(/\/+$/, '');
+  return { url: /\/login$/i.test(clean) ? clean : `${clean}/login` };
 }
 
 function startPentest(inputUrl) {
@@ -393,7 +411,7 @@ function startPentest(inputUrl) {
   pentest.startedAt = Date.now();
   pentest.running = true;
 
-  pushLog(`Starting engine against ${url}/portal/login`);
+  pushLog(`Starting engine against ${url}?login=...&password=...`);
 
   const child = spawn(
     process.execPath,
@@ -546,6 +564,31 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/portal')) {
       const handled = await handlePortal(req, res, url.pathname);
       if (handled) return;
+    }
+
+    // Local test portal: GET /login?login=...&password=...
+    if (
+      url.pathname === '/login' &&
+      req.method === 'GET' &&
+      url.searchParams.has('login') &&
+      url.searchParams.has('password')
+    ) {
+      const login = url.searchParams.get('login') || '';
+      const password = url.searchParams.get('password') || '';
+      const user = findUser(getUsers(), login);
+      const ok = Boolean(user && user.password === password);
+      if (ok) {
+        sendJson(res, 200, {
+          ok: true,
+          login: user.login,
+          fullName: user.fullName || '',
+          email: user.email || '',
+          phone: user.phone || '',
+        });
+      } else {
+        sendJson(res, 401, { ok: false });
+      }
+      return;
     }
 
     if (url.pathname === '/login' && req.method === 'GET') {
