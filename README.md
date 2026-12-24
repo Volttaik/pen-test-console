@@ -37,6 +37,8 @@ The console and all `/api/*` endpoints need an access password. The built-in def
 
 To use your own password, set the `ACCESS_PASSWORD` environment variable. It replaces the built-in default.
 
+Login sessions use a signed cookie. They stay valid after a restart and work on every machine. Changing `ACCESS_PASSWORD` logs everyone out. Optionally set `SESSION_SECRET` to sign cookies with a separate value.
+
 ## Deploy on Railway
 
 1. Push this repo to GitHub.
