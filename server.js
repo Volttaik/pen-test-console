@@ -4,7 +4,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 
-const PORT = Number(process.env.PORT) || 3000;
+// Fly.io expects port 8080 unless PORT says otherwise. Locally the default stays 3000.
+const PORT = Number(process.env.PORT) || (process.env.FLY_APP_NAME ? 8080 : 3000);
 const HOST = process.env.HOST || '0.0.0.0';
 const LOCAL_BASE = `http://127.0.0.1:${PORT}`;
 const PORTAL = `${LOCAL_BASE}/portal`;
