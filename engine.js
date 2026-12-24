@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = Number(process.env.PORT) || (process.env.FLY_APP_NAME ? 8080 : 3000);
 const args = process.argv.slice(2);
 const argValue = (name) => {
   const i = args.indexOf(name);
