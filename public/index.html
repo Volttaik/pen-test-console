@@ -459,6 +459,18 @@
     let busy = false;
     let lastLogKey = '';
     let lastHitsKey = '';
+    const TARGET_KEY = 'penTestTargetUrl';
+    let targetDirty = false;
+
+    try {
+      const savedTarget = localStorage.getItem(TARGET_KEY);
+      if (savedTarget) {
+        $('targetUrl').value = savedTarget;
+        targetDirty = true;
+      }
+    } catch {
+      // Browser storage is not available.
+    }
 
     function setMsg(text) {
       $('msg').textContent = text || '';
@@ -474,7 +486,7 @@
       }
 
       const running = Boolean(status.running);
-      if (document.activeElement !== input) {
+      if (!targetDirty && !running) {
         input.value = status.targetUrl || status.defaultTargetUrl || 'http://localhost:3000';
       }
       input.disabled = running;
@@ -581,6 +593,15 @@
         // The local server is not reachable right now.
       }
     }
+
+    $('targetUrl').addEventListener('input', () => {
+      targetDirty = true;
+      try {
+        localStorage.setItem(TARGET_KEY, $('targetUrl').value);
+      } catch {
+        // Browser storage is not available.
+      }
+    });
 
     $('logoutBtn').addEventListener('click', async () => {
       try {
